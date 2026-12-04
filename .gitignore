@@ -4,3 +4,9 @@ build/
 .env.local
 .DS_Store
 npm-debug.log*
+
+# Journey tests
+/build-e2e
+/e2e/node_modules
+/e2e/test-results
+/e2e/playwright-report
