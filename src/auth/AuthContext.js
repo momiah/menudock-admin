@@ -1,6 +1,8 @@
 // Admin authentication. The console is MenuDock-internal, so access requires an
-// `admin: true` custom claim on the Firebase Auth user (set with the Admin SDK), OR
-// — as a fallback for setups without claims — an `admins/{uid}` doc in Firestore.
+// `admin: true` custom claim on the Firebase Auth user (set with the Admin SDK:
+// restaurant-site functions/scripts/makeAdmin.js). That claim is exactly what the
+// security rules and the admin functions check, so nothing else lets you in: a user
+// let in some other way would see the console and then fail at every action.
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
   onAuthStateChanged,
@@ -8,8 +10,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
 } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "../firebase";
+import { auth } from "../firebase";
 
 const AuthContext = createContext(null);
 
@@ -31,10 +32,6 @@ export function AuthProvider({ children }) {
       try {
         const token = await next.getIdTokenResult();
         admin = token.claims.admin === true;
-        if (!admin) {
-          const snap = await getDoc(doc(db, "admins", next.uid));
-          admin = snap.exists();
-        }
       } catch (e) {
         admin = false;
       }
