@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Unit tests and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # package-lock.json is out of sync with package.json, so `npm ci` fails; install
+      # without it until the lock is regenerated.
+      - run: npm install --package-lock=false --no-audit --no-fund
+      - run: CI=true npm test -- --watchAll=false
+      - name: Production build (warnings fail it, as on any CI deploy)
+        run: CI=true npm run build
+
+  journeys:
+    name: Admin journeys (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The emulators, security rules, functions (with the fake Stripe) and seed live in
+      # the website repo.
+      - uses: actions/checkout@v4
+        with:
+          repository: momiah/restaurant-site
+          ref: main
+          path: restaurant-site
+      - id: site
+        run: echo "ready=$([ -f restaurant-site/scripts/emulators.sh ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.site.outputs.ready != 'true'
+        run: echo "restaurant-site main has no scripts/emulators.sh yet (momiah/restaurant-site#37); skipping the journeys."
+      - if: steps.site.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: steps.site.outputs.ready == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: steps.site.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('restaurant-site/e2e/package-lock.json', 'restaurant-site/rules-tests/package-lock.json') }}
+      - name: Install
+        if: steps.site.outputs.ready == 'true'
+        run: |
+          npm install --package-lock=false --no-audit --no-fund
+          npm ci --no-audit --no-fund --prefix e2e
+          npm ci --no-audit --no-fund --prefix restaurant-site/functions
+          if [ -f restaurant-site/e2e/package.json ]; then npm ci --no-audit --no-fund --prefix restaurant-site/e2e; else npm ci --no-audit --no-fund --prefix restaurant-site/rules-tests; fi
+          npx --prefix e2e playwright install --with-deps chromium
+      - name: Run journeys
+        if: steps.site.outputs.ready == 'true'
+        env:
+          MENUDOCK_SITE_DIR: ${{ github.workspace }}/restaurant-site
+        run: npm --prefix e2e run journeys
+      - name: Upload Playwright report
+        if: failure() && steps.site.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14
