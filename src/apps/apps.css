@@ -1,0 +1,15 @@
+/* Restaurant app pages (/apps/<slug>/...): plain, readable legal/help pages. */
+.app-page { min-height: 100vh; display: flex; flex-direction: column; }
+.app-head { border-bottom: 1px solid #e7ecf1; background: #fff; }
+.app-head-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
+.app-logo { height: 40px; width: auto; }
+.app-links { display: flex; gap: 18px; flex-wrap: wrap; font-size: .95rem; }
+.app-links a { color: inherit; text-decoration: none; }
+.app-links a[aria-current="page"] { font-weight: 700; text-decoration: underline; }
+.app-body { flex: 1; min-width: 0; width: 100%; box-sizing: border-box; padding-top: 32px; padding-bottom: 56px; max-width: 760px; }
+.legal h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); margin-bottom: 8px; }
+.legal h2 { font-size: 1.2rem; margin: 28px 0 8px; }
+.legal p, .legal li { line-height: 1.6; }
+.legal .muted { color: #5e6b78; }
+.legal-table { width: 100%; max-width: 100%; border-collapse: collapse; font-size: .92rem; display: block; overflow-x: auto; }
+.legal-table th, .legal-table td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #e7ecf1; }
